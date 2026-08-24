@@ -1,6 +1,5 @@
 <p align="center">
-  <img src="1bf4915b-2216-4bc7-97ff-5fc9f0b65e24_removalai_preview.png" alt="KosCare Logo" width="360">
-</p>
+<img src="logo.png" alt="KosCare Logo" width="360"></p>
 
 <h3 align="center">🌿 Health & Finance Operating System for Boarding Students</h3>
 
