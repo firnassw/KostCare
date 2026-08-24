@@ -1,79 +1,53 @@
-# 🌿 KosCare — Health & Finance Operating System
+<p align="center">
+  <img src="1bf4915b-2216-4bc7-97ff-5fc9f0b65e24_removalai_preview.png" alt="KosCare Logo" width="360">
+</p>
 
-[![Stack: PHP & MySQL](https://img.shields.io/badge/Backend-PHP%20%7C%20MySQL-777BB4?style=flat-square&logo=php&logoColor=white)]()
-[![Frontend: Bootstrap 5](https://img.shields.io/badge/Frontend-Bootstrap%205%20%7C%20Vanilla%20JS-7952B3?style=flat-square&logo=bootstrap&logoColor=white)]()
-[![Event: TechSprint Innovation](https://img.shields.io/badge/Competition-TechSprint%202026-20c997?style=flat-square)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+<h3 align="center">🌿 Health & Finance Operating System for Boarding Students</h3>
 
-> **"Hidup Sehat di Kos. Tenang untuk Keluarga."**  
-> Platform komprehensif untuk mendampingi gaya hidup mandiri mahasiswa melalui pemantauan nutrisi, stamina, arus kas harian, serta integrasi pemantauan jarak jauh real-time bersama orang tua.
-
----
-
-## 📌 Latar Belakang Masalah
-
-Transisi menuju kehidupan mandiri sering kali menghadirkan tantangan ganda bagi anak kos: ketidakteraturan pola tidur/makan serta pengelolaan uang saku yang tidak terkontrol. Di sisi lain, orang tua kerap merasa cemas akan kondisi kesehatan dan keselamatan anak di perantauan tanpa adanya kanal komunikasi yang terstruktur.
-
-**KosCare** hadir sebagai solusi terintegrasi yang menggabungkan pelacakan gaya hidup berbasis gamifikasi (*Health & Finance OS*) dengan sistem pemantauan keluarga transparan melalui sinkronisasi *Pairing Code*.
+<p align="center">
+  <a href="https://kostcare.my.id"><img src="https://img.shields.io/badge/Live_Demo-kostcare.my.id-20c997?style=flat-square&logo=google-chrome&logoColor=white" alt="Live Demo"></a>
+  <img src="https://img.shields.io/badge/Stack-PHP%20%7C%20MySQL%20%7C%20Bootstrap%205-777BB4?style=flat-square" alt="Tech Stack">
+  <img src="https://img.shields.io/badge/Competition-TechSprint%20Innovation%20Cup%202026-blue?style=flat-square" alt="Competition">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square" alt="License"></a>
+</p>
 
 ---
 
-## ✨ Fitur Unggulan
+## 1. Ikhtisar Proyek
 
-### 👨‍🎓 Portal Mahasiswa
-* **Gamifikasi Stamina & Streak:** Mengonversi durasi istirahat dan nutrisi harian menjadi persentase stamina karakter serta mempertahankan *daily streak*.
-* **Smart Nutrition & Target Kalori (BMR/TDEE):** Kalkulator kebutuhan kalori otomatis berdasarkan profil fisik (*cutting, maintenance, bulking*) disertai integrasi 50+ basis data makanan lokal.
-* **Auto-Deduct Dompet Kos:** Pencatatan konsumsi makan otomatis memotong saldo dompet kos, dilengkapi visualisasi pengeluaran mingguan/bulanan dan ekspor laporan CSV.
-* **Fitur Pelacak Siklus (Khusus Mahasiswi):** Pencatatan siklus menstruasi privat dengan estimasi 28 hari dan penyamaran status otomatis di portal keluarga.
-* **Tombol Darurat (SOS):** Pengiriman sinyal bahaya instan beserta alasan darurat (*Medis, Keamanan, Urgensi*) ke portal orang tua.
-* **To-Do List Terintegrasi:** Manajemen daftar tugas harian kuliah.
+**KosCare** adalah platform manajemen gaya hidup mandiri yang dirancang khusus untuk mahasiswa rantau (anak kos). Sistem ini mengintegrasikan pelacakan nutrisi, jam tidur, dan arus kas harian ke dalam satu dasbor *gamifikasi*. Di saat yang sama, aplikasi ini menyediakan kanal pemantauan jarak jauh yang aman dan *real-time* bagi orang tua melalui sistem *Pairing Code*.
 
-### 🛡️ Portal Orang Tua
-* **Pairing Tanpa Registrasi Rumit:** Akses instan hanya dengan memasukkan *Pairing Code* unik milik mahasiswa.
-* **Indikator Status 3 Warna:** Algoritma status visual (Hijau = Aman, Kuning = Perhatian, Merah = Peringatan Dini) berdasarkan tren tidur dan asupan.
-* **Validasi & Semangat Harian:** Fitur apresiasi orang tua untuk mengaktifkan streak anak setelah pengisian jurnal harian.
-* **Alarm SOS Fullscreen:** Notifikasi darurat layar penuh disertai tombol panggilan telepon langsung (*direct call*).
-* **Rapor Bulanan Terpadu:** Ringkasan bulanan mencakup pengeluaran total, rata-rata kalori, durasi tidur, dan mood dominan.
-
-### 💬 Fitur Bersama
-* **Internal Family Chat:** Obrolan dua arah dengan pembaruan otomatis tanpa membebani aplikasi pesan pihak ketiga.
-* **Theme Switching:** Antarmuka modern bernuansa *Dark Glassmorphism* dengan dukungan *Light Mode*.
-* **Interactive Onboarding Tour:** Panduan interaktif terpandu menggunakan *Intro.js*.
+**Tujuan Utama:** Menjaga kesehatan fisik dan finansial mahasiswa agar tetap terukur, sekaligus memberikan ketenangan pikiran (*peace of mind*) bagi keluarga di rumah.
 
 ---
 
-## 🏗️ Arsitektur & Teknologi
+## 2. Fitur Utama
 
-* **Backend & API:** PHP Native (REST-style JSON responses via `api.php`)[cite: 4]
-* **Database:** MySQL / MariaDB via MySQLi
-* **Frontend:** HTML5, Modern CSS (Glassmorphism design tokens), Bootstrap 5.3[cite: 2]
-* **Visualisasi Data:** Chart.js[cite: 2]
-* **Komponen Interaktif:** Intro.js, Font Awesome 6[cite: 2]
+Sistem ini memisahkan otorisasi dan antarmuka untuk dua peran pengguna utama, memastikan privasi dan fungsi yang tepat sasaran:
 
----
-
-## 🗄️ Struktur Basis Data
-
-Aplikasi mengelola tabel-tabel utama secara otomatis dan terstruktur[cite: 4]:
-* `users` — Data akun mahasiswa, pairing code, status darurat, kontak SOS, dan streak[cite: 4].
-* `daily_logs` — Catatan jam tidur harian, mood, status validasi, dan pesan penyemangat[cite: 4].
-* `keuangan` — Riwayat pencatatan transaksi pemasukan dan pengeluaran[cite: 4].
-* `master_makanan` & `riwayat_makanan` — Bank data kalori makanan dan log konsumsi harian[cite: 4].
-* `target_kalori_users` — Data antropometri (BB, TB, Umur, Gender, Goal) dan target kalori harian[cite: 4].
-* `chats` — Log pesan obrolan antara mahasiswa dan orang tua[cite: 4].
-* `todo_list` — Daftar rencana harian mahasiswa[cite: 4].
-* `menstrual_logs` — Rekam jejak siklus menstruasi secara privat[cite: 4].
+*   **👨‍🎓 Portal Mahasiswa (Student OS)**
+    *   **Health & Stamina Gamification:** Membangun kebiasaan (*streak*) dari catatan tidur dan mood harian yang dikonversi menjadi level stamina.
+    *   **Smart Nutrition & Auto-Finance:** Kalkulator kalori (BMR/TDEE) dengan +50 menu lokal. Input harga makan otomatis memotong saldo *Dompet Kos*.
+    *   **SOS Emergency System:** Tombol darurat layar penuh untuk mengirim sinyal urgensi (medis/keamanan) seketika ke portal keluarga.
+    *   **To-Do List & Cycle Tracker:** Manajemen tugas harian serta fitur opsional pencatat siklus privat khusus mahasiswi.
+*   **🛡️ Portal Orang Tua (Family Monitor)**
+    *   **Live Status Indicator:** Visualisasi kondisi anak (Hijau/Kuning/Merah) berdasarkan algoritma tren tidur, kalori, dan *mood* 7 hari terakhir.
+    *   **Validasi Harian:** Otoritas untuk memvalidasi jurnal anak dan mengirimkan pesan penyemangat (*cheers*) untuk mempertahankan *streak*.
+    *   **Rapor Bulanan:** Ringkasan analitik mencakup total pengeluaran, rata-rata jam istirahat, dan tren emosional anak.
 
 ---
 
-## 🚀 Panduan Instalasi Lokal
+## 3. Alur Kerja & Arsitektur
 
-### 1. Prasyarat
-* Web Server (XAMPP / Laragon / LAMP stack)
-* PHP versi 7.4 atau lebih baru
-* MySQL / MariaDB
+Aplikasi ini dibangun menggunakan arsitektur *Monolithic* ringan yang berfokus pada kecepatan respons dan keandalan data lintas platform.
 
-### 2. Konfigurasi Database
-1. Buka phpMyAdmin atau terminal MySQL, lalu buat database baru:
-   ```sql
-   CREATE DATABASE kostcare;
+```text
+[ Mahasiswa ] ➔ Login / Daftar ➔ Dapatkan Kode Pairing Unik (KOS-XXXX)
+       │
+       ├─➔ Input Jurnal (Tidur, Makan, Finansial, Mood)
+       │         │
+       │         └─➔ [ Orang Tua Input Kode ] ➔ Monitor Indikator Status & Grafik
+       │                                              │
+       │                                              └─➔ Validasi Jurnal & Kirim Pesan
+       │                                                        │
+       └─◄─────────── Stamina Pulih, Streak Bertambah, Notifikasi Diterima ───┘
