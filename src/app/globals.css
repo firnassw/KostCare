@@ -1,0 +1,311 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * KosCare theme
+ * Neutral, slightly warm graphite surfaces. One leaf-green accent from the logo.
+ * Semantic colors only for meaning (sleep, budget, SOS).
+ */
+:root {
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --c-bg: #f6f5f2;
+  --c-surface: #ffffff;
+  --c-raised: #efeee9;
+  --c-text: #1c1b18;
+  --c-text-2: #57544d;
+  --c-muted: #75726a;
+  --c-border: rgba(28, 27, 24, 0.09);
+  --c-border-strong: rgba(28, 27, 24, 0.16);
+
+  --accent-rgb: 15 138 101;
+  --on-accent: #ffffff;
+  --danger-rgb: 220 38 38;
+  --warn-rgb: 180 83 9;
+  --info-rgb: 87 84 77;
+
+  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.04);
+  --shadow-float: 0 8px 24px rgba(28, 27, 24, 0.08);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  --c-bg: #131312;
+  --c-surface: #1a1a19;
+  --c-raised: #242422;
+  --c-text: #edece8;
+  --c-text-2: #a6a49e;
+  --c-muted: #8b8983;
+  --c-border: rgba(237, 236, 232, 0.08);
+  --c-border-strong: rgba(237, 236, 232, 0.14);
+
+  --accent-rgb: 32 201 151;
+  --on-accent: #0b1a14;
+  --danger-rgb: 229 72 77;
+  --warn-rgb: 224 163 58;
+  --info-rgb: 166 164 158;
+
+  --shadow-card: none;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-feature-settings: "ss01";
+}
+
+::selection {
+  background: rgb(var(--accent-rgb) / 0.25);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb));
+  outline-offset: 2px;
+}
+
+@layer components {
+  .kos-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .kos-card-head {
+    @apply flex items-center justify-between gap-3 px-6 h-14;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .kos-card-title {
+    @apply flex items-center gap-2 text-[15px] font-medium;
+    color: var(--c-text);
+  }
+
+  .kos-input {
+    @apply w-full h-10 rounded-lg px-3 text-sm outline-none;
+    background: var(--c-raised);
+    border: 1px solid var(--c-border);
+    color: var(--c-text);
+    transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+
+  .kos-input::placeholder {
+    color: var(--c-muted);
+  }
+
+  .kos-input:focus {
+    border-color: rgb(var(--accent-rgb));
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.16);
+  }
+
+  .kos-label {
+    @apply block text-[13px] font-medium mb-2;
+    color: var(--c-text-2);
+  }
+
+  .kos-meta {
+    @apply text-xs;
+    color: var(--c-muted);
+  }
+
+  /* Buttons share one control radius (8px) */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium select-none;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease),
+      border-color 150ms var(--ease), transform 120ms var(--ease);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  .btn-lg {
+    @apply h-12 px-5 text-[15px];
+  }
+
+  .btn-sm {
+    @apply h-8 px-3 text-[13px];
+  }
+
+  .btn-primary {
+    background: rgb(var(--accent-rgb));
+    color: var(--on-accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: rgb(var(--accent-rgb) / 0.9);
+  }
+
+  .btn-secondary {
+    background: var(--c-raised);
+    color: var(--c-text);
+    border: 1px solid var(--c-border);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--c-border-strong);
+  }
+
+  .btn-ghost {
+    color: var(--c-text-2);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--c-raised);
+    color: var(--c-text);
+  }
+
+  .btn-danger {
+    background: rgb(var(--danger-rgb));
+    color: #ffffff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgb(var(--danger-rgb) / 0.9);
+  }
+
+  .btn-icon {
+    @apply w-9 h-9 px-0;
+  }
+
+  /* Segmented control */
+  .seg {
+    @apply grid gap-1 p-1 rounded-[10px];
+    background: var(--c-raised);
+    border: 1px solid var(--c-border);
+  }
+
+  .seg-item {
+    @apply h-8 rounded-md text-[13px] font-medium;
+    color: var(--c-text-2);
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+
+  .seg-item:hover {
+    color: var(--c-text);
+  }
+
+  .seg-item[data-active="true"] {
+    background: var(--c-surface);
+    color: var(--c-text);
+    box-shadow: inset 0 0 0 1px var(--c-border-strong);
+  }
+
+  /* Quiet status tag: a dot plus text */
+  .tag {
+    @apply inline-flex items-center gap-2 text-[13px] font-medium whitespace-nowrap;
+    color: var(--c-text-2);
+  }
+
+  .tag::before {
+    content: "";
+    @apply w-1.5 h-1.5 rounded-full;
+    background: currentColor;
+  }
+
+  .tag-ok::before {
+    background: rgb(var(--accent-rgb));
+  }
+
+  .tag-warn::before {
+    background: rgb(var(--warn-rgb));
+  }
+
+  .tag-danger::before {
+    background: rgb(var(--danger-rgb));
+  }
+
+  /*
+   * Signature: the pairing code as a ticket stub.
+   * Mono figures, a dashed perforation between label and code.
+   */
+  .kos-ticket {
+    @apply inline-flex items-stretch rounded-lg overflow-hidden text-[13px];
+    background: var(--c-raised);
+    border: 1px solid var(--c-border);
+    color: var(--c-text);
+  }
+
+  .kos-ticket-label {
+    @apply flex items-center px-3;
+    color: var(--c-muted);
+    border-right: 1px dashed var(--c-border-strong);
+  }
+
+  .kos-ticket-code {
+    @apply flex items-center gap-2 px-3 font-mono font-medium tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  .kos-bar {
+    @apply h-1.5 rounded-full overflow-hidden;
+    background: var(--c-raised);
+  }
+
+  .kos-bar > div {
+    @apply h-full rounded-full;
+    transition: transform 400ms var(--ease);
+  }
+}
+
+@keyframes kosRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kos-rise {
+  animation: kosRise 400ms var(--ease) both;
+}
+
+@keyframes sosFlash {
+  0%,
+  100% {
+    background-color: #b4232f;
+  }
+  50% {
+    background-color: #d23b45;
+  }
+}
+
+/* Emergency overlay only: slow two-tone red so a parent notices it */
+.sos-flash-bg {
+  animation: sosFlash 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kos-rise,
+  .sos-flash-bg {
+    animation: none;
+  }
+  .sos-flash-bg {
+    background-color: #b4232f;
+  }
+}

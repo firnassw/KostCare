@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+
+# Environment
+.env
+.env*.local
+.koscare-db/
+
+# Misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+legacy-php/
