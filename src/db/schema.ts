@@ -74,10 +74,45 @@ export const transactions = pgTable("transactions", {
     onDelete: "cascade",
   }),
   jenis: text("jenis").notNull(),
+  category: text("category").notNull().default("lainnya"),
   nominal: doublePrecision("nominal").notNull(),
   keterangan: text("keterangan").notNull(),
   tanggal: date("tanggal").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const kosBills = pgTable("kos_bills", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  dueDay: integer("due_day").notNull().default(1),
+  isRecurring: boolean("is_recurring").notNull().default(true),
+  paidMonth: text("paid_month"),
+  transactionId: integer("transaction_id").references(() => transactions.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const careRequests = pgTable("care_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  title: text("title").notNull(),
+  note: text("note"),
+  amount: doublePrecision("amount"),
+  status: text("status").notNull().default("open"),
+  parentNote: text("parent_note"),
+  transactionId: integer("transaction_id").references(() => transactions.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
 });
 
 export const calorieTargets = pgTable("calorie_targets", {

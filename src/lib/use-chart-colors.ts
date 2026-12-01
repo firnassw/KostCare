@@ -13,15 +13,15 @@ export interface ChartColors {
 }
 
 const FALLBACK: ChartColors = {
-  accent: "rgb(32 201 151)",
-  grid: "rgba(237,236,232,0.08)",
-  tick: "#8b8983",
-  surface: "#1a1a19",
-  border: "rgba(237,236,232,0.14)",
-  text: "#edece8",
+  accent: "oklch(48% 0.13 160)",
+  grid: "oklch(86.5% 0.022 140)",
+  tick: "oklch(46% 0.024 165)",
+  surface: "oklch(99.2% 0.006 88)",
+  border: "oklch(76% 0.025 150)",
+  text: "oklch(21% 0.025 170)",
 };
 
-/** Recharts needs literal colors, so read the theme tokens from CSS. */
+/** Recharts needs literal/resolved colors read from computed CSS tokens. */
 export function useChartColors(): ChartColors {
   const { theme } = useTheme();
   const [colors, setColors] = useState<ChartColors>(FALLBACK);
@@ -30,12 +30,12 @@ export function useChartColors(): ChartColors {
     const s = getComputedStyle(document.documentElement);
     const v = (name: string) => s.getPropertyValue(name).trim();
     setColors({
-      accent: `rgb(${v("--accent-rgb")})`,
-      grid: v("--c-border"),
-      tick: v("--c-muted"),
-      surface: v("--c-surface"),
-      border: v("--c-border-strong"),
-      text: v("--c-text"),
+      accent: v("--color-accent") || FALLBACK.accent,
+      grid: v("--color-rule") || FALLBACK.grid,
+      tick: v("--color-muted") || FALLBACK.tick,
+      surface: v("--color-surface") || FALLBACK.surface,
+      border: v("--color-rule-strong") || FALLBACK.border,
+      text: v("--color-ink") || FALLBACK.text,
     });
   }, [theme]);
 

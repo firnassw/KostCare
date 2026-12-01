@@ -31,25 +31,25 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-[400] flex items-center justify-center bg-[var(--shadow-ink)]/60 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-2xl border border-[var(--c-border)] bg-[var(--c-surface)] shadow-[var(--shadow-float)] kos-rise`}
+        className={`w-full ${maxWidthClass} rounded-[20px] border-2 border-[var(--color-rule-strong)] bg-[var(--color-surface)] shadow-[6px_6px_0_var(--shadow-hard)] kos-rise`}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between gap-3 px-6 h-14 border-b border-[var(--c-border)]">
-            <div className="text-[15px] font-medium">{title}</div>
+          <div className="flex items-center justify-between gap-3 px-6 h-14 border-b-2 border-[var(--color-rule-strong)]">
+            <div className="font-display text-xl text-kos-text">{title}</div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Tutup"
-              className="btn btn-ghost btn-icon w-8 h-8 -mr-2"
+              className="btn btn-ghost btn-icon w-9 h-9 -mr-2"
             >
-              <X className="w-4 h-4" strokeWidth={1.5} />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         )}

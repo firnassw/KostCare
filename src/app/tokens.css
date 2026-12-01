@@ -1,0 +1,130 @@
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.5rem, 4.5vw + 0.5rem, 4.25rem);
+  --text-display: clamp(3rem, 6vw + 0.75rem, 6rem);
+  --text-section: clamp(2.25rem, 4vw + 0.5rem, 4.25rem);
+  --text-title: clamp(1.25rem, 0.9vw + 0.95rem, 1.75rem);
+  --text-lead: clamp(1.0625rem, 0.45vw + 0.95rem, 1.25rem);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  /* Jamie Windell inspired warm oatmeal + espresso + 6 sticker-pop palette */
+  --color-paper: #f4f0ec;
+  --color-paper-2: #eee9e4;
+  --color-paper-3: #d7cdc5;
+  --color-surface: #fbf8f5;
+  --color-ink: #252122;
+  --color-ink-2: #4a4445;
+  --color-muted: #706a6b;
+  --color-rule: rgba(37, 33, 34, 0.16);
+  --color-rule-strong: #252122;
+
+  --color-dark-card: #252122;
+  --color-dark-card-2: #332e2f;
+  --color-dark-ink: #fafafa;
+  --color-dark-ink-2: #d4cfcd;
+  --color-dark-shadow: #6e686a;
+
+  --pop-yellow: #f1e044;
+  --pop-sky: #91ceef;
+  --pop-mint: #25d572;
+  --pop-orange: #fc5702;
+  --pop-pink: #f380e7;
+  --pop-violet: #664ff1;
+
+  --color-accent: #18a857;
+  --color-accent-deep: #138746;
+  --color-accent-soft: #d7f7e4;
+  --color-accent-ink: #252122;
+  --color-focus: #252122;
+
+  --color-error: #d93025;
+  --color-error-deep: #b32319;
+  --color-error-soft: #fde7e5;
+  --color-error-ink: #fafafa;
+  --color-warn: #c75c08;
+  --color-warn-soft: #fff2d6;
+  --color-success: #18a857;
+  --color-info: #2563eb;
+
+  --shadow-hard: #252122;
+  --shadow-card: 4px 4px 0px 0px #252122;
+  --shadow-lift: 6px 6px 0px 0px #252122;
+  --shadow-ink: #1a1718;
+
+  --container: 1220px; --gutter: 40px; --gap-columns: 28px; --section-gap-s: 88px; --section-gap: 112px; --section-gap-l: 136px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  --font-display: "Anton", Impact, ui-sans-serif, sans-serif;
+  --font-body: "Montserrat Alternates", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "DM Mono", ui-monospace, monospace;
+  --radius-card: 20px; --radius-input: 12px; --radius-pill: 999px; --rule-hair: 2px;
+  --tracking-display: 0.01em; --display-weight: 400;
+
+  /* App semantic aliases */
+  --c-bg: var(--color-paper);
+  --c-surface: var(--color-surface);
+  --c-raised: var(--color-paper-2);
+  --c-tinted: var(--color-accent-soft);
+  --c-text: var(--color-ink);
+  --c-text-2: var(--color-ink-2);
+  --c-muted: var(--color-muted);
+  --c-border: var(--color-rule);
+  --c-border-strong: var(--color-rule-strong);
+  --accent-rgb: 24 168 87;
+  --warm-rgb: 252 87 2;
+  --danger-rgb: 217 48 37;
+  --warn-rgb: 199 92 8;
+  --info-rgb: 37 99 235;
+  --on-accent: var(--color-accent-ink);
+  --shadow-float: var(--shadow-lift);
+  --ease: var(--ease-out);
+}
+
+html.dark,
+[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: #191617;
+  --color-paper-2: #221e1f;
+  --color-paper-3: #2f2a2b;
+  --color-surface: #252122;
+  --color-ink: #f4f0ec;
+  --color-ink-2: #d4cfcd;
+  --color-muted: #a69f9f;
+  --color-rule: rgba(244, 240, 236, 0.16);
+  --color-rule-strong: #6e686a;
+
+  --color-dark-card: #252122;
+  --color-dark-card-2: #322d2e;
+
+  --color-accent: #25d572;
+  --color-accent-deep: #1eb963;
+  --color-accent-soft: #1a3324;
+  --color-accent-ink: #252122;
+  --color-focus: #f1e044;
+
+  --color-error: #ff6b63;
+  --color-error-deep: #c72d23;
+  --color-error-soft: #3a1d1c;
+  --color-error-ink: #fafafa;
+  --color-warn: #f59e0b;
+  --color-warn-soft: #362915;
+  --color-success: #25d572;
+
+  --shadow-hard: #6e686a;
+  --shadow-card: 4px 4px 0px 0px #6e686a;
+  --shadow-lift: 6px 6px 0px 0px #6e686a;
+
+  --accent-rgb: 37 213 114;
+  --warm-rgb: 252 119 42;
+  --danger-rgb: 255 107 99;
+  --warn-rgb: 245 158 11;
+}

@@ -3,8 +3,13 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { calorieTargets, foodLogs, foodMaster, transactions } from "@/db/schema";
 import { getStudentSession } from "@/lib/auth";
+import { estimateFoodCalories } from "@/lib/calorie-estimator";
 import { determineFoodColorCategory, getTodayDateString } from "@/lib/health";
-import { ensureFoodMasterSeeded } from "@/lib/student-data";
+import { emitStudentRealtimeEvent } from "@/lib/realtime";
+import {
+  ensureFoodMasterSeeded,
+  recomputeTodayJournalStamina,
+} from "@/lib/student-data";
 import { submitFoodSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -67,23 +72,38 @@ export async function POST(request: Request) {
     );
   }
 
-  const { foodMasterId, porsi, harga } = parsed.data;
-  await ensureFoodMasterSeeded();
+  const { foodMasterId, customName, customCalories, mealKind, porsi, harga } = parsed.data;
+  let resolvedMasterId: string | null = null;
+  let resolvedName = "";
+  let baseCalories = 0;
 
-  const [item] = await db
-    .select()
-    .from(foodMaster)
-    .where(eq(foodMaster.id, foodMasterId))
-    .limit(1);
+  if (foodMasterId) {
+    await ensureFoodMasterSeeded();
+    const [item] = await db
+      .select()
+      .from(foodMaster)
+      .where(eq(foodMaster.id, foodMasterId))
+      .limit(1);
 
-  if (!item) {
-    return NextResponse.json(
-      { status: "error", message: "Menu makanan tidak ditemukan di database." },
-      { status: 404 }
-    );
+    if (!item) {
+      return NextResponse.json(
+        { status: "error", message: "Menu makanan tidak ditemukan di database." },
+        { status: 404 }
+      );
+    }
+    resolvedMasterId = item.id;
+    resolvedName = item.namaMenu;
+    baseCalories = item.kalori;
+  } else {
+    resolvedName = (customName ?? "").trim();
+    if (customCalories !== undefined && !Number.isNaN(customCalories)) {
+      baseCalories = Number(customCalories);
+    } else {
+      baseCalories = estimateFoodCalories(resolvedName, mealKind).calories;
+    }
   }
 
-  const totalKalori = Math.round(item.kalori * porsi);
+  const totalKalori = Math.round(baseCalories * porsi);
   const warnaKategori = determineFoodColorCategory(totalKalori);
   const today = getTodayDateString();
 
@@ -92,8 +112,8 @@ export async function POST(request: Request) {
       .insert(foodLogs)
       .values({
         userId: session.userId,
-        foodMasterId: item.id,
-        namaMenu: item.namaMenu,
+        foodMasterId: resolvedMasterId,
+        namaMenu: resolvedName,
         porsi,
         totalKalori,
         harga,
@@ -107,14 +127,27 @@ export async function POST(request: Request) {
         userId: session.userId,
         foodLogId: foodLog.id,
         jenis: "pengeluaran",
+        category: "makan",
         nominal: harga,
-        keterangan: `Makan: ${item.namaMenu}`,
+        keterangan: `Makan: ${resolvedName}`,
         tanggal: today,
       });
     }
 
+    await recomputeTodayJournalStamina(
+      session.userId,
+      tx as unknown as typeof db
+    );
+
     return foodLog;
   });
+
+  emitStudentRealtimeEvent(session.userId, "journal_submitted", {
+    tanggal: today,
+  });
+  if (harga > 0) {
+    emitStudentRealtimeEvent(session.userId, "finance_updated");
+  }
 
   return NextResponse.json({ status: "success", foodLog: created }, { status: 201 });
 }

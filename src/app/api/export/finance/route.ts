@@ -37,6 +37,7 @@ export async function GET(request: Request) {
     .select({
       tanggal: transactions.tanggal,
       jenis: transactions.jenis,
+      category: transactions.category,
       keterangan: transactions.keterangan,
       nominal: transactions.nominal,
     })
@@ -51,11 +52,12 @@ export async function GET(request: Request) {
     .orderBy(asc(transactions.tanggal), asc(transactions.id));
 
   const lines = [
-    ["Tanggal", "Jenis", "Keterangan", "Nominal (Rp)"].map(escapeCsvCell).join(","),
+    ["Tanggal", "Jenis", "Kategori", "Keterangan", "Nominal (Rp)"].map(escapeCsvCell).join(","),
     ...rows.map((r) =>
       [
         escapeCsvCell(String(r.tanggal)),
         escapeCsvCell(r.jenis),
+        escapeCsvCell(r.category),
         escapeCsvCell(r.keterangan),
         escapeCsvCell(String(Math.round(Number(r.nominal)))),
       ].join(",")

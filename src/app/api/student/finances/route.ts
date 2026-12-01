@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getStudentSession } from "@/lib/auth";
 import { getTodayDateString } from "@/lib/health";
+import { emitStudentRealtimeEvent } from "@/lib/realtime";
 import { getFinanceSummary } from "@/lib/student-data";
 import { addTransactionSchema } from "@/lib/validators";
 
@@ -53,7 +54,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const { jenis, nominal, keterangan } = parsed.data;
+  const { jenis, category, nominal, keterangan } = parsed.data;
+  const resolvedCategory =
+    jenis === "pemasukan" && category === "lainnya" ? "kiriman" : category;
   const today = getTodayDateString();
 
   const [created] = await db
@@ -61,11 +64,14 @@ export async function POST(request: Request) {
     .values({
       userId: session.userId,
       jenis,
+      category: resolvedCategory,
       nominal,
       keterangan,
       tanggal: today,
     })
     .returning();
+
+  emitStudentRealtimeEvent(session.userId, "finance_updated");
 
   return NextResponse.json({ status: "success", transaction: created }, { status: 201 });
 }

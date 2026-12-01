@@ -41,10 +41,35 @@ describe("PostgreSQL Drizzle relational integrity", () => {
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         food_log_id INTEGER REFERENCES food_logs(id) ON DELETE CASCADE,
         jenis TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'lainnya',
         nominal DOUBLE PRECISION NOT NULL,
         keterangan TEXT NOT NULL,
         tanggal DATE NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE kos_bills (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        amount DOUBLE PRECISION NOT NULL,
+        due_day INTEGER NOT NULL DEFAULT 1,
+        is_recurring BOOLEAN NOT NULL DEFAULT TRUE,
+        paid_month TEXT,
+        transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE care_requests (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        note TEXT,
+        amount DOUBLE PRECISION,
+        status TEXT NOT NULL DEFAULT 'open',
+        parent_note TEXT,
+        transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        resolved_at TIMESTAMPTZ
       );
     `);
     testDb = drizzle(client, { schema });
@@ -83,6 +108,7 @@ describe("PostgreSQL Drizzle relational integrity", () => {
       userId: user.id,
       foodLogId: food.id,
       jenis: "pengeluaran",
+      category: "makan",
       nominal: 18000,
       keterangan: "Makan: Nasi Ayam Geprek",
       tanggal: "2026-12-01",
@@ -115,6 +141,7 @@ describe("PostgreSQL Drizzle relational integrity", () => {
       {
         userId: user.id,
         jenis: "pemasukan",
+        category: "kiriman",
         nominal: 500000,
         keterangan: "Kiriman Des 2025",
         tanggal: "2025-12-05",
@@ -122,6 +149,7 @@ describe("PostgreSQL Drizzle relational integrity", () => {
       {
         userId: user.id,
         jenis: "pemasukan",
+        category: "kiriman",
         nominal: 1000000,
         keterangan: "Kiriman Des 2026",
         tanggal: "2026-12-01",
@@ -141,5 +169,79 @@ describe("PostgreSQL Drizzle relational integrity", () => {
 
     expect(dec2026).toHaveLength(1);
     expect(dec2026[0].nominal).toBe(1000000);
+  });
+
+  it("records kos bill payment and parent care request fulfillment atomically", async () => {
+    const [user] = await testDb
+      .insert(schema.users)
+      .values({
+        nama: "Rafi",
+        username: "rafi_kos",
+        passwordHash: "hash",
+        pairingCode: "KOS-TEST9999",
+      })
+      .returning();
+
+    const [bill] = await testDb
+      .insert(schema.kosBills)
+      .values({
+        userId: user.id,
+        title: "Sewa Kos",
+        amount: 750000,
+        dueDay: 5,
+      })
+      .returning();
+
+    const [billTrx] = await testDb
+      .insert(schema.transactions)
+      .values({
+        userId: user.id,
+        jenis: "pengeluaran",
+        category: "kos_tagihan",
+        nominal: bill.amount,
+        keterangan: `Tagihan: ${bill.title}`,
+        tanggal: "2026-12-01",
+      })
+      .returning();
+
+    const [paidBill] = await testDb
+      .update(schema.kosBills)
+      .set({ paidMonth: "2026-12", transactionId: billTrx.id })
+      .where(eq(schema.kosBills.id, bill.id))
+      .returning();
+
+    expect(paidBill.paidMonth).toBe("2026-12");
+    expect(paidBill.transactionId).toBe(billTrx.id);
+
+    const [req] = await testDb
+      .insert(schema.careRequests)
+      .values({
+        userId: user.id,
+        type: "kiriman",
+        title: "Bayar Sewa Kos",
+        amount: 750000,
+      })
+      .returning();
+
+    const [allowTrx] = await testDb
+      .insert(schema.transactions)
+      .values({
+        userId: user.id,
+        jenis: "pemasukan",
+        category: "kiriman",
+        nominal: 750000,
+        keterangan: `Kiriman Ortu: ${req.title}`,
+        tanggal: "2026-12-01",
+      })
+      .returning();
+
+    const [fulfilled] = await testDb
+      .update(schema.careRequests)
+      .set({ status: "fulfilled", transactionId: allowTrx.id })
+      .where(eq(schema.careRequests.id, req.id))
+      .returning();
+
+    expect(fulfilled.status).toBe("fulfilled");
+    expect(fulfilled.transactionId).toBe(allowTrx.id);
   });
 });

@@ -106,31 +106,31 @@ export function ChatWidget({
           type="button"
           onClick={onToggle}
           aria-label={hasUnread ? "Buka obrolan keluarga, ada pesan baru" : "Buka obrolan keluarga"}
-          className="fixed bottom-6 right-6 z-40 h-12 px-4 rounded-full flex items-center gap-2 text-sm font-medium bg-[var(--c-surface)] text-[var(--c-text)] border border-[var(--c-border-strong)] shadow-[var(--shadow-float)] hover:bg-[var(--c-raised)] transition-colors"
+          className="fixed bottom-6 right-6 z-[300] btn btn-secondary rounded-full shadow-[var(--shadow-lift)]"
         >
-          <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
-          Obrolan
-          {hasUnread && <span className="w-2 h-2 rounded-full bg-teal" />}
+          <MessageCircle className="w-4 h-4 text-teal" strokeWidth={1.75} />
+          <span>Obrolan</span>
+          {hasUnread && <span className="tag tag-ok px-2 py-0.5 text-[11px]">Baru</span>}
         </button>
       )}
 
       {isOpen && (
-        <div className="fixed bottom-6 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[360px] rounded-2xl overflow-hidden border border-[var(--c-border)] bg-[var(--c-surface)] shadow-[var(--shadow-float)] kos-rise">
-          <div className="flex items-center justify-between px-4 h-14 border-b border-[var(--c-border)]">
-            <div className="text-[15px] font-medium">Obrolan keluarga</div>
+        <div className="fixed bottom-6 right-4 sm:right-6 z-[400] w-[calc(100%-2rem)] sm:w-[360px] rounded-[20px] overflow-hidden border-2 border-[var(--color-rule-strong)] bg-[var(--color-surface)] shadow-[6px_6px_0_var(--shadow-hard)] kos-rise">
+          <div className="flex items-center justify-between px-4 h-14 border-b-2 border-[var(--color-rule-strong)] bg-[#252122] text-[#fafafa]">
+            <div className="font-display text-lg tracking-[0.02em]">Obrolan keluarga</div>
             <button
               type="button"
               onClick={onToggle}
               aria-label="Tutup obrolan"
-              className="btn btn-ghost btn-icon w-8 h-8 -mr-1"
+              className="btn btn-ghost btn-icon w-9 h-9 -mr-1 text-[#fafafa] hover:bg-white/10"
             >
-              <X className="w-4 h-4" strokeWidth={1.5} />
+              <X className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
 
-          <div ref={listRef} className="h-80 overflow-y-auto p-4 space-y-2">
+          <div ref={listRef} className="h-80 overflow-y-auto p-4 space-y-2.5">
             {messages.length === 0 ? (
-              <p className="text-center text-[13px] text-[var(--c-muted)] pt-28">
+              <p className="text-center text-sm text-[var(--color-muted)] pt-28">
                 Belum ada pesan
               </p>
             ) : (
@@ -139,14 +139,14 @@ export function ChatWidget({
                 return (
                   <div key={m.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[80%] px-3.5 py-2 text-sm break-words rounded-2xl ${
+                      className={`max-w-[82%] px-3.5 py-2.5 text-sm break-words rounded-[12px] ${
                         isMe
-                          ? "bg-teal text-[var(--on-accent)] rounded-br-md"
-                          : "bg-[var(--c-raised)] rounded-bl-md"
+                          ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] rounded-br-[4px]"
+                          : "bg-[var(--color-paper-2)] text-kos-text rounded-bl-[4px]"
                       }`}
                     >
                       <div>{m.message}</div>
-                      <div className="font-mono text-[11px] opacity-70 text-right mt-0.5 tabular-nums">
+                      <div className="dose-register-label text-[11px] opacity-75 text-right mt-1">
                         {m.jam}
                       </div>
                     </div>
@@ -158,7 +158,7 @@ export function ChatWidget({
 
           <form
             onSubmit={handleSend}
-            className="p-3 border-t border-[var(--c-border)] flex items-center gap-2"
+            className="p-3 border-t border-[var(--color-rule)] flex items-center gap-2"
           >
             <input
               type="text"
@@ -173,9 +173,9 @@ export function ChatWidget({
               type="submit"
               disabled={sending}
               aria-label="Kirim pesan"
-              className="btn btn-primary btn-icon h-10 w-10 flex-shrink-0"
+              className="btn btn-primary btn-icon h-11 w-11 flex-shrink-0"
             >
-              <Send className="w-4 h-4" strokeWidth={1.5} />
+              <Send className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </form>
         </div>

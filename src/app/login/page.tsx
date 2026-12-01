@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Navbar } from "@/components/shared/navbar";
+import { SmileySticker } from "@/components/shared/zine-stickers";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -93,25 +94,65 @@ export default function LoginPage() {
   };
 
   const errorBox = (msg: string) => (
-    <div className="px-3 py-2.5 rounded-lg text-[13px] bg-kos-danger/10 text-kos-danger border border-kos-danger/20">
+    <div
+      role="alert"
+      className="px-4 py-3 rounded-[12px] text-sm font-semibold bg-[var(--pop-orange)] text-[#fafafa] border-2 border-[#252122]"
+    >
       {msg}
     </div>
   );
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <Navbar mode="public" />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="kos-card w-full max-w-[400px] p-6 sm:p-8 kos-rise">
-          <h1 className="text-2xl font-medium mb-1">Portal mahasiswa</h1>
-          <p className="text-sm text-[var(--c-text-2)] mb-6">
-            Masuk, atau buat akun untuk mendapat kode pairing orang tua
+      <main className="flex-1 container py-10 sm:py-16 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <aside className="lg:col-span-5 hidden lg:block space-y-6">
+          <div className="relative max-w-sm">
+            <div
+              className="absolute inset-0 translate-x-3 translate-y-3 rounded-[20px] border-2 border-[#252122] -rotate-2"
+              style={{ backgroundColor: "var(--pop-yellow)" }}
+              aria-hidden="true"
+            />
+            <figure className="relative jw-photo-frame -rotate-2 aspect-[4/3]">
+              <img
+                src="/assets/kos-desk.jpg"
+                alt="Meja belajar anak kos dengan catatan harian dan makanan hangat"
+                width={800}
+                height={600}
+                className="w-full h-full object-cover"
+              />
+            </figure>
+            <SmileySticker className="absolute -bottom-5 -right-3 rotate-6" />
+          </div>
+
+          <div className="pt-2 space-y-3">
+            <div className="inline-flex items-center gap-2 jw-sticker-tag -rotate-1 border-2 border-[#252122]" style={{ backgroundColor: "var(--pop-sky)" }}>
+              <KeyRound className="w-3.5 h-3.5" strokeWidth={2.2} />
+              Kode keluarga 8 digit
+            </div>
+            <h2 className="font-display text-4xl text-kos-text">
+              Satu akun mahasiswa, langsung terhubung ke rumah.
+            </h2>
+            <p className="text-sm font-medium text-[var(--color-ink-2)] leading-relaxed">
+              Setiap akun baru otomatis mendapat kode pairing 8 karakter untuk orang tua. Catat tidur, kalori warung, dan dompet kos di satu tempat.
+            </p>
+          </div>
+        </aside>
+
+        <section className="lg:col-span-7 max-w-xl w-full lg:ml-auto kos-card p-6 sm:p-9 kos-rise">
+          <h1 className="font-display text-4xl text-kos-text mb-1">
+            Portal mahasiswa
+          </h1>
+          <p className="text-sm text-[var(--color-ink-2)] mb-6">
+            Masuk, atau buat akun baru untuk mulai mencatat
           </p>
 
-          <div className="seg grid-cols-2 mb-6">
+          <div className="seg grid-cols-2 mb-6" role="tablist" aria-label="Pilih mode akses">
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === "login"}
               data-active={tab === "login"}
               onClick={() => setTab("login")}
               className="seg-item"
@@ -120,6 +161,8 @@ export default function LoginPage() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === "register"}
               data-active={tab === "register"}
               onClick={() => {
                 setTab("register");
@@ -141,8 +184,10 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="loginUsername"
+                  name="username"
                   type="text"
                   autoComplete="username"
+                  aria-invalid={Boolean(loginError)}
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   className="kos-input"
@@ -156,8 +201,10 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="loginPassword"
+                  name="password"
                   type="password"
                   autoComplete="current-password"
+                  aria-invalid={Boolean(loginError)}
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="kos-input"
@@ -165,12 +212,12 @@ export default function LoginPage() {
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-[13px] text-[var(--c-text-2)] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-[var(--color-ink-2)] cursor-pointer min-h-[36px]">
                 <input
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="w-4 h-4 accent-teal"
+                  className="w-4 h-4 accent-[#252122]"
                 />
                 Tetap masuk di perangkat ini
               </label>
@@ -178,27 +225,33 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="btn btn-primary w-full"
+                className="btn btn-primary btn-lg w-full"
               >
-                {loginLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loginLoading && (
+                  <Loader2 className="w-4 h-4 motion-safe:animate-spin" strokeWidth={2} />
+                )}
                 Masuk ke dashboard
+                <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
               </button>
 
-              <p className="text-center text-[13px] text-[var(--c-muted)] pt-1">
+              <p className="text-center text-sm text-[var(--color-muted)] pt-2">
                 Baru pertama kali?{" "}
-                <Link href="/guide" className="text-[var(--c-text)] underline underline-offset-4 decoration-[var(--c-border-strong)] hover:decoration-current">
+                <Link
+                  href="/guide"
+                  className="text-kos-text font-semibold underline underline-offset-4"
+                >
                   Baca panduan
                 </Link>
               </p>
             </form>
           ) : createdCode ? (
             <div className="space-y-6">
-              <div className="p-5 rounded-xl bg-[var(--c-raised)] border border-[var(--c-border)]">
-                <div className="flex items-center gap-2 text-sm mb-1">
-                  <Check className="w-4 h-4 text-teal" strokeWidth={2} />
-                  Akun dibuat
+              <div className="p-5 rounded-[18px] bg-[#25d572] text-[#252122] border-2 border-[#252122] shadow-[4px_4px_0_#252122]">
+                <div className="flex items-center gap-2 font-display text-2xl mb-1">
+                  <Check className="w-5 h-5" strokeWidth={2.5} />
+                  Akun berhasil dibuat
                 </div>
-                <p className="text-[13px] text-[var(--c-text-2)] mb-4">
+                <p className="text-sm font-semibold mb-4">
                   Berikan kode ini ke orang tuamu supaya mereka bisa memantau
                 </p>
                 <div className="flex items-center gap-2">
@@ -213,9 +266,9 @@ export default function LoginPage() {
                     className="btn btn-secondary h-12 w-12 px-0"
                   >
                     {copied ? (
-                      <Check className="w-4 h-4" strokeWidth={1.5} />
+                      <Check className="w-4 h-4 text-teal" strokeWidth={2.5} />
                     ) : (
-                      <Copy className="w-4 h-4" strokeWidth={1.5} />
+                      <Copy className="w-4 h-4" strokeWidth={2} />
                     )}
                   </button>
                 </div>
@@ -226,7 +279,7 @@ export default function LoginPage() {
                   router.push("/dashboard");
                   router.refresh();
                 }}
-                className="btn btn-primary w-full"
+                className="btn btn-primary btn-lg w-full"
               >
                 Lanjut ke dashboard
               </button>
@@ -241,7 +294,9 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="regNama"
+                  name="nama"
                   type="text"
+                  autoComplete="name"
                   value={regNama}
                   onChange={(e) => setRegNama(e.target.value)}
                   className="kos-input"
@@ -256,6 +311,7 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="regUsername"
+                  name="username"
                   type="text"
                   autoComplete="username"
                   value={regUsername}
@@ -267,10 +323,13 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <span className="kos-label">Jenis kelamin</span>
-                <div className="seg grid-cols-2">
+                <span className="kos-label" id="gender-label">
+                  Jenis kelamin
+                </span>
+                <div className="seg grid-cols-2" role="group" aria-labelledby="gender-label">
                   <button
                     type="button"
+                    aria-pressed={regGender === "L"}
                     data-active={regGender === "L"}
                     onClick={() => setRegGender("L")}
                     className="seg-item"
@@ -279,6 +338,7 @@ export default function LoginPage() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={regGender === "P"}
                     data-active={regGender === "P"}
                     onClick={() => setRegGender("P")}
                     className="seg-item"
@@ -294,6 +354,7 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="regPassword"
+                  name="password"
                   type="password"
                   autoComplete="new-password"
                   value={regPassword}
@@ -307,14 +368,16 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={regLoading}
-                className="btn btn-primary w-full"
+                className="btn btn-primary btn-lg w-full"
               >
-                {regLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {regLoading && (
+                  <Loader2 className="w-4 h-4 motion-safe:animate-spin" strokeWidth={2} />
+                )}
                 Buat akun
               </button>
             </form>
           )}
-        </div>
+        </section>
       </main>
     </div>
   );

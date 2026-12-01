@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getStudentSession } from "@/lib/auth";
+import { emitStudentRealtimeEvent } from "@/lib/realtime";
 
 export async function DELETE(
   _request: Request,
@@ -27,6 +28,8 @@ export async function DELETE(
   if (deleted.length === 0) {
     return NextResponse.json({ status: "error", message: "Transaksi tidak ditemukan." }, { status: 404 });
   }
+
+  emitStudentRealtimeEvent(session.userId, "finance_updated");
 
   return NextResponse.json({ status: "success" });
 }

@@ -5,7 +5,10 @@ export type RealtimeEventType =
   | "sos_triggered"
   | "sos_resolved"
   | "journal_submitted"
-  | "journal_validated";
+  | "journal_validated"
+  | "care_request_created"
+  | "care_request_updated"
+  | "finance_updated";
 
 export interface RealtimeEventPayload {
   type: RealtimeEventType;

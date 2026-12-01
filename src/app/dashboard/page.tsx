@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BellRing, Loader2 } from "lucide-react";
+import { AlertTriangle, BellRing, CheckCircle2, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { ChatWidget } from "@/components/shared/chat-widget";
 import { Modal } from "@/components/shared/modal";
 import { Navbar } from "@/components/shared/navbar";
@@ -12,11 +12,19 @@ import { NutritionCard } from "@/components/student/nutrition-card";
 import { TodoCard } from "@/components/student/todo-card";
 import type { StudentBootstrapData } from "@/components/student/types";
 import { WalletCard } from "@/components/student/wallet-card";
+import { formatNumberDots, formatRupiah, parseNumberDots } from "@/lib/utils";
 
 const SOS_REASONS = [
   "Kondisi medis (sakit parah, butuh dokter)",
   "Keamanan (ada bahaya atau kejahatan)",
   "Urgensi lain (butuh bantuan segera)",
+];
+
+const CARE_PRESETS = [
+  { type: "kiriman" as const, title: "Minta kiriman uang makan", defaultAmount: "200.000" },
+  { type: "kiriman" as const, title: "Bayar sewa kos / token listrik", defaultAmount: "500.000" },
+  { type: "kesehatan" as const, title: "Lagi kurang enak badan, butuh istirahat", defaultAmount: "" },
+  { type: "kabar" as const, title: "Lagi banyak tugas kuliah minggu ini", defaultAmount: "" },
 ];
 
 export default function StudentDashboardPage() {
@@ -31,6 +39,13 @@ export default function StudentDashboardPage() {
   const [sosReason, setSosReason] = useState(SOS_REASONS[0]);
   const [sendingSos, setSendingSos] = useState(false);
 
+  const [careOpen, setCareOpen] = useState(false);
+  const [careType, setCareType] = useState<"kiriman" | "kesehatan" | "kabar">("kiriman");
+  const [careTitle, setCareTitle] = useState("");
+  const [careAmountText, setCareAmountText] = useState("");
+  const [careNote, setCareNote] = useState("");
+  const [sendingCare, setSendingCare] = useState(false);
+
   const [profileOpen, setProfileOpen] = useState(false);
   const [editNama, setEditNama] = useState("");
   const [editNoSos, setEditNoSos] = useState("");
@@ -39,10 +54,27 @@ export default function StudentDashboardPage() {
 
   const [cycleModalOpen, setCycleModalOpen] = useState(false);
 
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [quickIncomeText, setQuickIncomeText] = useState("");
+  const [quickRentText, setQuickRentText] = useState("");
+  const [quickRentDay, setQuickRentDay] = useState("1");
+  const [savingQuick, setSavingQuick] = useState(false);
+  const [quickDismissed, setQuickDismissed] = useState(false);
+
   const [validatedPopup, setValidatedPopup] = useState<{
     message: string;
     streak: number;
   } | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToastMsg(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = setTimeout(() => setToastMsg(null), 3200);
+    return () => clearTimeout(t);
+  }, [toastMsg]);
 
   const fetchBootstrap = useCallback(async () => {
     try {
@@ -70,7 +102,6 @@ export default function StudentDashboardPage() {
     fetchBootstrap();
   }, [fetchBootstrap]);
 
-  // Real-time SSE listener for instant parent validation, SOS resolution, and chat
   useEffect(() => {
     const es = new EventSource("/api/realtime/stream?role=mahasiswa");
 
@@ -94,6 +125,12 @@ export default function StudentDashboardPage() {
     });
 
     es.addEventListener("sos_resolved", () => {
+      fetchBootstrap();
+    });
+    es.addEventListener("care_request_updated", () => {
+      fetchBootstrap();
+    });
+    es.addEventListener("finance_updated", () => {
       fetchBootstrap();
     });
 
@@ -152,36 +189,252 @@ export default function StudentDashboardPage() {
     }
   };
 
+  const handleSendCareRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!careTitle.trim()) return;
+    setSendingCare(true);
+    try {
+      const amount =
+        careType === "kiriman" ? parseNumberDots(careAmountText) : null;
+      const res = await fetch("/api/student/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: careType,
+          title: careTitle.trim(),
+          note: careNote.trim(),
+          amount: amount && amount > 0 ? amount : null,
+        }),
+      });
+      if (res.ok) {
+        setCareTitle("");
+        setCareAmountText("");
+        setCareNote("");
+        await fetchBootstrap();
+      }
+    } finally {
+      setSendingCare(false);
+    }
+  };
+
+  const handleDeleteRequest = async (id: number) => {
+    const res = await fetch(`/api/student/requests/${id}`, { method: "DELETE" });
+    if (res.ok) await fetchBootstrap();
+  };
+
   const handleLogCycle = async () => {
     const res = await fetch("/api/student/cycle", { method: "POST" });
-    if (res.ok) await fetchBootstrap();
+    if (res.ok) {
+      await fetchBootstrap();
+      notify("Siklus tercatat secara privat.");
+    }
+  };
+
+  const handleQuickSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const income = parseNumberDots(quickIncomeText);
+    const rent = parseNumberDots(quickRentText);
+    if (income <= 0 && rent <= 0) return;
+
+    setSavingQuick(true);
+    try {
+      if (income > 0) {
+        await fetch("/api/student/finances", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jenis: "pemasukan",
+            category: "kiriman",
+            nominal: income,
+            keterangan: "Saldo / Uang saku bulan ini",
+          }),
+        });
+      }
+      if (rent > 0) {
+        await fetch("/api/student/bills", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "Sewa kamar kos",
+            amount: rent,
+            dueDay: Number(quickRentDay) || 1,
+            isRecurring: true,
+          }),
+        });
+      }
+      setQuickIncomeText("");
+      setQuickRentText("");
+      setQuickDismissed(true);
+      await fetchBootstrap();
+      notify("Setup selesai! Jatah aman harianmu sudah aktif.");
+    } finally {
+      setSavingQuick(false);
+    }
   };
 
   if (loading || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-[var(--c-muted)]" />
+      <div className="min-h-dvh flex items-center justify-center">
+        <Loader2 className="w-6 h-6 motion-safe:animate-spin text-[var(--color-muted)]" />
       </div>
     );
   }
 
+  const openRequestsCount = data.careRequests.filter((r) => r.status === "open").length;
+  const showQuickSetup =
+    !quickDismissed && data.finances.totalIn === 0 && data.finances.bills.length === 0;
+
   return (
-    <div className="min-h-screen flex flex-col pb-24">
+    <div className="min-h-dvh flex flex-col pb-24">
       <Navbar
         mode="student"
         onOpenProfile={() => setProfileOpen(true)}
         onLogout={handleLogout}
       />
 
-      <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 kos-rise">
+      {toastMsg && (
+        <div
+          role="status"
+          className="fixed top-20 right-4 sm:right-6 z-[500] px-4 py-2.5 rounded-[12px] bg-[var(--color-surface)] border border-teal/40 shadow-[var(--shadow-lift)] flex items-center gap-2 text-xs font-semibold text-kos-text kos-rise"
+        >
+          <CheckCircle2 className="w-4 h-4 text-teal flex-shrink-0" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      <main className="flex-1 container py-8 sm:py-10 space-y-6 kos-rise">
         <StudentHeader
           user={data.user}
           cyclePrediction={data.cyclePrediction}
           onLogCycle={handleLogCycle}
           onOpenCycleModal={() => setCycleModalOpen(true)}
+          onOpenCareRequest={() => setCareOpen(true)}
+          openRequestsCount={openRequestsCount}
         />
 
-        <div className="grid lg:grid-cols-12 gap-6 pt-2">
+        {/* Today's Quick Status Strip */}
+        <div className="grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-rule)] rounded-[14px] border border-[var(--color-rule)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] overflow-hidden">
+          <a
+            href="#section-jurnal"
+            className="px-5 py-3.5 hover:bg-[var(--color-paper-2)] transition-colors flex items-center justify-between gap-3"
+          >
+            <span className="text-sm text-[var(--color-ink-2)]">Jurnal hari ini</span>
+            <span className={`tag ${data.journal.isValidated ? "tag-ok" : data.journal.hasLog ? "tag-warn" : "tag-danger"}`}>
+              {data.journal.isValidated ? "Valid" : data.journal.hasLog ? "Menunggu" : "Isi sekarang"}
+            </span>
+          </a>
+          <a
+            href="#section-makan"
+            className="px-5 py-3.5 hover:bg-[var(--color-paper-2)] transition-colors flex items-center justify-between gap-3"
+          >
+            <span className="text-sm text-[var(--color-ink-2)]">Asupan hari ini</span>
+            <span className="text-xs font-semibold text-teal whitespace-nowrap">
+              <span className="dose-register-label">{data.nutrition.consumed} / {data.nutrition.target}</span> kkal
+            </span>
+          </a>
+          <a
+            href="#section-dompet"
+            className="px-5 py-3.5 hover:bg-[var(--color-paper-2)] transition-colors flex items-center justify-between gap-3"
+          >
+            <span className="text-sm text-[var(--color-ink-2)]">Jatah aman hari ini</span>
+            {data.finances.totalIn > 0 ? (
+              <span className="dose-register-label text-xs font-semibold text-kos-text">
+                {formatRupiah(data.finances.plan.dailySafeLimit)}
+              </span>
+            ) : (
+              <span className="text-xs font-medium text-[var(--color-muted)]">
+                Belum diset
+              </span>
+            )}
+          </a>
+        </div>
+
+        {/* 1-Minute Quick Start Onboarding for New Users */}
+        {showQuickSetup && (
+          <div className="kos-card-warm p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="font-display text-2xl text-[#252122] flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 flex-shrink-0" />
+                  Atur uang saku dan sewa kos agar Jatah Aman aktif
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickDismissed(true)}
+                className="btn btn-secondary btn-sm text-xs"
+              >
+                Lewati dulu
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickSetup} className="grid sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-4">
+                <label className="block text-xs font-bold text-[#252122] mb-1.5" htmlFor="quickIncome">
+                  Uang saku / saldo awal bulan ini
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--color-muted)]">
+                    Rp
+                  </span>
+                  <input
+                    id="quickIncome"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickIncomeText}
+                    onChange={(e) => setQuickIncomeText(formatNumberDots(e.target.value))}
+                    placeholder="1.500.000"
+                    className="kos-input pl-9 dose-register-label"
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-4">
+                <label className="block text-xs font-bold text-[#252122] mb-1.5" htmlFor="quickRent">
+                  Sewa kos bulanan (opsional)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--color-muted)]">
+                    Rp
+                  </span>
+                  <input
+                    id="quickRent"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickRentText}
+                    onChange={(e) => setQuickRentText(formatNumberDots(e.target.value))}
+                    placeholder="750.000"
+                    className="kos-input pl-9 dose-register-label"
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-[#252122] mb-1.5" htmlFor="quickRentDay">
+                  Tgl bayar
+                </label>
+                <input
+                  id="quickRentDay"
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={quickRentDay}
+                  onChange={(e) => setQuickRentDay(e.target.value)}
+                  className="kos-input dose-register-label text-center"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={savingQuick || (!quickIncomeText && !quickRentText)}
+                  className="btn btn-mint w-full"
+                >
+                  {savingQuick ? <Loader2 className="w-4 h-4 motion-safe:animate-spin" /> : "Aktifkan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="grid lg:grid-cols-12 gap-6 pt-1">
           <div className="lg:col-span-4">
             <StaminaCard
               streak={data.user.currentStreak}
@@ -198,37 +451,45 @@ export default function StudentDashboardPage() {
           nutrition={data.nutrition}
           defaultGender={data.user.gender}
           onUpdated={fetchBootstrap}
+          onNotify={notify}
         />
 
         <WalletCard
           finances={data.finances}
           onUpdated={fetchBootstrap}
-          chartAside={<TodoCard todos={data.todos} onUpdated={fetchBootstrap} />}
+          onNotify={notify}
+          chartAside={
+            <TodoCard
+              todos={data.todos}
+              bills={data.finances.bills}
+              onUpdated={fetchBootstrap}
+              onNotify={notify}
+            />
+          }
         />
       </main>
 
-      {/* SOS: always reachable, quiet until it is active */}
       <button
         type="button"
         onClick={() => setSosModalOpen(true)}
         aria-label="Tombol darurat SOS"
-        className={`fixed bottom-6 left-6 z-40 h-12 px-4 rounded-full flex items-center gap-2 text-sm font-medium border transition-colors ${
+        className={`fixed bottom-6 left-6 z-[300] btn rounded-full shadow-[var(--shadow-lift)] ${
           data.activeSos
-            ? "bg-kos-danger text-white border-kos-danger"
-            : "bg-[var(--c-surface)] text-kos-danger border-kos-danger/40 hover:bg-kos-danger/10 shadow-[var(--shadow-float)]"
+            ? "btn-danger"
+            : "btn-secondary text-kos-danger border-kos-danger/40"
         }`}
       >
         {data.activeSos ? (
           <>
             <span className="relative flex w-2 h-2">
-              <span className="absolute inset-0 rounded-full bg-white animate-ping opacity-75" />
-              <span className="relative w-2 h-2 rounded-full bg-white" />
+              <span className="absolute inset-0 rounded-full bg-kos-danger motion-safe:animate-ping opacity-75" />
+              <span className="relative w-2 h-2 rounded-full bg-kos-danger" />
             </span>
             SOS aktif
           </>
         ) : (
           <>
-            <BellRing className="w-4 h-4" strokeWidth={1.5} />
+            <BellRing className="w-4 h-4" strokeWidth={1.75} />
             SOS
           </>
         )}
@@ -240,6 +501,163 @@ export default function StudentDashboardPage() {
         onToggle={() => setChatOpen((o) => !o)}
         incomingSignal={chatSignal}
       />
+
+      {/* Non-SOS Care Request & Kabar Modal */}
+      <Modal
+        open={careOpen}
+        onClose={() => setCareOpen(false)}
+        title="Kabar & Kebutuhan Kos (Non-SOS)"
+        maxWidthClass="max-w-lg"
+      >
+        <div className="space-y-5">
+          <p className="text-[13px] text-[var(--c-text-2)] -mt-1">
+            Kirim kebutuhan uang saku atau kabar kondisi ringan ke orang tua tanpa memicu alarm darurat merah.
+          </p>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CARE_PRESETS.map((p) => (
+              <button
+                key={p.title}
+                type="button"
+                onClick={() => {
+                  setCareType(p.type);
+                  setCareTitle(p.title);
+                  setCareAmountText(p.defaultAmount);
+                }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--c-raised)] border border-[var(--c-border)] hover:border-teal/50 transition"
+              >
+                {p.title}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSendCareRequest} className="space-y-3">
+            <div className="seg grid-cols-3">
+              {(
+                [
+                  ["kiriman", "Minta kiriman"],
+                  ["kesehatan", "Kondisi fisik"],
+                  ["kabar", "Kabar biasa"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  data-active={careType === k}
+                  onClick={() => setCareType(k)}
+                  className="seg-item"
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="kos-label" htmlFor="careTitle">
+                Judul kabar / kebutuhan
+              </label>
+              <input
+                id="careTitle"
+                type="text"
+                value={careTitle}
+                onChange={(e) => setCareTitle(e.target.value)}
+                placeholder="Contoh: Bayar listrik kos minggu ini"
+                className="kos-input"
+                required
+              />
+            </div>
+
+            {careType === "kiriman" && (
+              <div>
+                <label className="kos-label" htmlFor="careAmount">
+                  Perkiraan nominal (opsional)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-[var(--c-muted)]">
+                    Rp
+                  </span>
+                  <input
+                    id="careAmount"
+                    type="text"
+                    inputMode="numeric"
+                    value={careAmountText}
+                    onChange={(e) => setCareAmountText(formatNumberDots(e.target.value))}
+                    placeholder="250.000"
+                    className="kos-input pl-10 font-mono tabular-nums"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="kos-label" htmlFor="careNote">
+                Catatan tambahan (opsional)
+              </label>
+              <input
+                id="careNote"
+                type="text"
+                value={careNote}
+                onChange={(e) => setCareNote(e.target.value)}
+                placeholder="Penjelasan singkat untuk orang tua"
+                className="kos-input"
+              />
+            </div>
+
+            <button type="submit" disabled={sendingCare} className="btn btn-primary w-full whitespace-nowrap">
+              {sendingCare && <Loader2 className="w-4 h-4 motion-safe:animate-spin" />}
+              Kirim ke orang tua
+            </button>
+          </form>
+
+          {data.careRequests.length > 0 && (
+            <div className="pt-4 border-t border-[var(--c-border)] space-y-2">
+              <div className="kos-label mb-1">Riwayat kabar &amp; permintaan</div>
+              <ul className="divide-y divide-[var(--c-border)] max-h-44 overflow-y-auto">
+                {data.careRequests.map((req) => (
+                  <li key={req.id} className="py-2.5 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">{req.title}</div>
+                      <div className="kos-meta">
+                        {req.amount ? `${formatRupiah(req.amount)} · ` : ""}
+                        {req.status === "fulfilled"
+                          ? `Dipenuhi${req.parentNote ? `: "${req.parentNote}"` : ""}`
+                          : req.status === "dismissed"
+                          ? "Ditutup orang tua"
+                          : "Menunggu respons orang tua"}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <span
+                        className={`tag ${
+                          req.status === "fulfilled"
+                            ? "tag-ok"
+                            : req.status === "open"
+                            ? "tag-warn"
+                            : ""
+                        }`}
+                      >
+                        {req.status === "fulfilled"
+                          ? "Selesai"
+                          : req.status === "open"
+                          ? "Aktif"
+                          : "Ditutup"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRequest(req.id)}
+                        aria-label="Hapus permintaan"
+                        className="btn btn-ghost btn-icon w-7 h-7"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       <Modal open={profileOpen} onClose={() => setProfileOpen(false)} title="Profil">
         <form onSubmit={handleSaveProfile} className="space-y-4">
@@ -280,7 +698,7 @@ export default function StudentDashboardPage() {
             />
           </div>
           <button type="submit" disabled={savingProfile} className="btn btn-primary w-full">
-            {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+            {savingProfile && <Loader2 className="w-4 h-4 motion-safe:animate-spin" />}
             Simpan perubahan
           </button>
         </form>
@@ -294,7 +712,7 @@ export default function StudentDashboardPage() {
         {data.activeSos ? (
           <div className="space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-kos-danger flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+              <AlertTriangle className="w-5 h-5 text-kos-danger flex-shrink-0 mt-0.5" strokeWidth={1.6} />
               <p className="text-sm">
                 Alarm SOS sedang aktif dan sudah muncul di portal orang tua
               </p>
@@ -317,7 +735,7 @@ export default function StudentDashboardPage() {
                   role="radio"
                   aria-checked={sosReason === r}
                   onClick={() => setSosReason(r)}
-                  className={`w-full h-11 px-4 rounded-lg text-left text-sm border transition-colors ${
+                  className={`w-full h-11 px-4 rounded-xl text-left text-sm border transition-colors ${
                     sosReason === r
                       ? "border-kos-danger/60 bg-kos-danger/10 text-[var(--c-text)]"
                       : "border-[var(--c-border)] bg-[var(--c-raised)] text-[var(--c-text-2)] hover:text-[var(--c-text)]"
@@ -333,7 +751,7 @@ export default function StudentDashboardPage() {
               onClick={handleTriggerSos}
               className="btn btn-danger btn-lg w-full"
             >
-              {sendingSos && <Loader2 className="w-4 h-4 animate-spin" />}
+              {sendingSos && <Loader2 className="w-4 h-4 motion-safe:animate-spin" />}
               Kirim SOS sekarang
             </button>
           </div>
@@ -354,7 +772,7 @@ export default function StudentDashboardPage() {
             <div className="p-5 rounded-xl bg-[var(--c-raised)] border border-[var(--c-border)]">
               <div className="kos-meta mb-2">Perkiraan bulan depan</div>
               <div className="font-mono text-lg font-medium tabular-nums">
-                {data.cyclePrediction.nextStart} – {data.cyclePrediction.nextEnd}
+                {data.cyclePrediction.nextStart} - {data.cyclePrediction.nextEnd}
               </div>
             </div>
             <p className="kos-meta">Perkiraan memakai rata-rata siklus 28 hari</p>

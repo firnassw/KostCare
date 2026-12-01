@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { Modal } from "@/components/shared/modal";
 import { INDONESIAN_MONTHS } from "@/lib/health";
+import { CATEGORY_LABELS } from "@/lib/insights";
 import { useChartColors } from "@/lib/use-chart-colors";
 import { formatNumberDots, formatRupiah, parseNumberDots } from "@/lib/utils";
 import type { StudentBootstrapData } from "./types";
@@ -20,7 +21,7 @@ import type { StudentBootstrapData } from "./types";
 interface WalletCardProps {
   finances: StudentBootstrapData["finances"];
   onUpdated: () => Promise<void>;
-  /** Rendered next to the expense chart on wide screens */
+  onNotify?: (msg: string) => void;
   chartAside?: React.ReactNode;
 }
 
@@ -30,9 +31,26 @@ const TABS = [
   { key: "keluar", label: "Keluar" },
 ] as const;
 
-export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps) {
+const EXPENSE_CATEGORIES = [
+  { value: "makan", label: "Makan & Minum" },
+  { value: "kos_tagihan", label: "Kos & Tagihan" },
+  { value: "transport", label: "Transportasi" },
+  { value: "kuliah", label: "Kuliah & Tugas" },
+  { value: "kesehatan", label: "Kesehatan" },
+  { value: "lainnya", label: "Lainnya" },
+] as const;
+
+const QUICK_PRESETS = [
+  { label: "Galon", nominal: 20000, category: "kos_tagihan", keterangan: "Isi ulang galon" },
+  { label: "Laundry", nominal: 15000, category: "kos_tagihan", keterangan: "Laundry baju" },
+  { label: "Kopi", nominal: 15000, category: "makan", keterangan: "Kopi harian" },
+  { label: "Transport", nominal: 10000, category: "transport", keterangan: "Ongkos / bensin" },
+] as const;
+
+export function WalletCard({ finances, onUpdated, onNotify, chartAside }: WalletCardProps) {
   const colors = useChartColors();
   const [jenis, setJenis] = useState<"pengeluaran" | "pemasukan">("pengeluaran");
+  const [category, setCategory] = useState<string>("makan");
   const [nominalText, setNominalText] = useState("");
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
@@ -58,31 +76,61 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
 
   const weekTotal = finances.chartSeries.reduce((s, p) => s + Number(p.amount || 0), 0);
   const chartEmpty = weekTotal === 0;
+  const totalFlow = finances.totalIn + finances.totalOut;
+  const inRatio = totalFlow > 0 ? Math.round((finances.totalIn / totalFlow) * 100) : 50;
+  const { plan } = finances;
 
-  const handleAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const nominal = parseNumberDots(nominalText);
-    if (nominal <= 0 || !keterangan.trim()) return;
+  const healthTag =
+    plan.budgetHealth === "safe"
+      ? { cls: "tag-ok", label: "Ritme aman" }
+      : plan.budgetHealth === "tight"
+      ? { cls: "tag-warn", label: "Perlu hemat" }
+      : plan.budgetHealth === "critical"
+      ? { cls: "tag-danger", label: "Rawan habis" }
+      : { cls: "", label: "Belum ada kiriman" };
+
+  const submitTransaction = async (payload: {
+    jenis: "pengeluaran" | "pemasukan";
+    category: string;
+    nominal: number;
+    keterangan: string;
+  }) => {
     setSaving(true);
     try {
       const res = await fetch("/api/student/finances", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jenis, nominal, keterangan: keterangan.trim() }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         setNominalText("");
         setKeterangan("");
         await onUpdated();
+        onNotify?.(`${payload.keterangan} (${formatRupiah(payload.nominal)}) dicatat.`);
       }
     } finally {
       setSaving(false);
     }
   };
 
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nominal = parseNumberDots(nominalText);
+    if (nominal <= 0 || !keterangan.trim()) return;
+    await submitTransaction({
+      jenis,
+      category: jenis === "pemasukan" ? "kiriman" : category,
+      nominal,
+      keterangan: keterangan.trim(),
+    });
+  };
+
   const handleDelete = async (id: number) => {
     const res = await fetch(`/api/student/finances/${id}`, { method: "DELETE" });
-    if (res.ok) await onUpdated();
+    if (res.ok) {
+      await onUpdated();
+      onNotify?.("Transaksi dihapus.");
+    }
   };
 
   const loadReport = async () => {
@@ -101,26 +149,126 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid lg:grid-cols-12 gap-6">
-        {/* Balance and quick entry */}
-        <div className="lg:col-span-5 kos-card p-6 flex flex-col">
-          <span className="text-[15px] font-medium mb-6">Dompet kos</span>
+    <div id="section-dompet" className="space-y-6">
+      {/* Safe-to-Spend & Financial Runway Banner in Jamie Windell Bento */}
+      <div className="kos-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 className="font-display text-2xl text-kos-text">
+              Perencanaan keuangan bulan ini
+            </h2>
+            <p className="text-sm text-[var(--color-ink-2)] mt-0.5">{plan.headline}</p>
+          </div>
+          <span className={`tag ${healthTag.cls}`}>{healthTag.label}</span>
+        </div>
 
-          <div className="mb-6">
-            <div className="kos-meta mb-2">Saldo bulan ini</div>
+        <div className="grid sm:grid-cols-3 gap-4 pt-4 border-t-2 border-[var(--color-rule-strong)]">
+          <div className="p-4 rounded-[16px] bg-[#25d572] text-[#252122] border-2 border-[#252122]">
+            <div className="text-xs font-semibold mb-1">Jatah aman hari ini</div>
+            <div className="font-display text-3xl leading-none">
+              {formatRupiah(plan.dailySafeLimit)}
+            </div>
+            <div className="text-xs font-semibold mt-1.5">
+              {plan.remainingToday >= 0 ? (
+                <>
+                  Sisa hari ini <span className="dose-register-label">{formatRupiah(plan.remainingToday)}</span>
+                </>
+              ) : (
+                <>
+                  Lewat <span className="dose-register-label">{formatRupiah(Math.abs(plan.remainingToday))}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-[16px] bg-[#91ceef] text-[#252122] border-2 border-[#252122]">
+            <div className="text-xs font-semibold mb-1">Proyeksi ketahanan saldo</div>
+            <div className="font-display text-xl leading-tight">
+              {plan.projectedRunoutLabel}
+            </div>
+            <div className="text-xs font-semibold mt-1.5">
+              Rata-rata <span className="dose-register-label">{formatRupiah(plan.avgDailySpend)}</span>/hari,{" "}
+              <span className="dose-register-label">{plan.remainingDaysInMonth}</span> hari tersisa
+            </div>
+          </div>
+
+          <div className="p-4 rounded-[16px] bg-[#f1e044] text-[#252122] border-2 border-[#252122]">
+            <div className="text-xs font-semibold mb-1">Dana bebas setelah tagihan</div>
             <div
-              className={`font-mono text-[32px] leading-none font-medium tabular-nums ${
-                finances.saldo < 0 ? "text-kos-danger" : ""
+              className={`font-display text-3xl leading-none ${
+                plan.availableAfterBills < 0 ? "text-[#b32319]" : ""
+              }`}
+            >
+              {formatRupiah(plan.availableAfterBills)}
+            </div>
+            <div className="text-xs font-semibold mt-1.5">
+              {plan.unpaidBillsCount > 0 ? (
+                <>
+                  <span className="dose-register-label">{plan.unpaidBillsCount}</span> tagihan belum lunas ({formatRupiah(plan.unpaidBillsTotal)})
+                </>
+              ) : (
+                "Semua tagihan tercatat aman"
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-6">
+        {/* Ledger balance & quick entry */}
+        <div className="lg:col-span-5 kos-card p-6 flex flex-col">
+          <span className="font-display text-base font-bold text-kos-text mb-4">Dompet kos</span>
+
+          <div className="mb-5">
+            <div className="text-xs text-[var(--color-muted)] mb-1">Saldo bulan ini</div>
+            <div
+              className={`font-display text-[32px] leading-none font-bold tabular-nums ${
+                finances.saldo < 0 ? "text-kos-danger" : "text-kos-text"
               }`}
             >
               {formatRupiah(finances.saldo)}
             </div>
-            <div className="kos-meta mt-2">
-              Keluar bulan ini{" "}
-              <span className="font-mono tabular-nums text-[var(--c-text-2)]">
-                {formatRupiah(finances.totalOut)}
-              </span>
+
+            <div className="mt-3.5 space-y-1.5">
+              <div className="h-2 rounded-full overflow-hidden bg-[var(--color-error-soft)] flex">
+                <div
+                  className="h-full w-full bg-teal origin-left transition-transform duration-500"
+                  style={{ transform: `scaleX(${inRatio / 100})` }}
+                />
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-teal font-medium">
+                  Masuk <span className="dose-register-label">{formatRupiah(finances.totalIn)}</span>
+                </span>
+                <span className="text-[var(--color-ink-2)]">
+                  Keluar <span className="dose-register-label">{formatRupiah(finances.totalOut)}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 1-tap kos expense presets */}
+          <div className="mb-4">
+            <div className="text-xs text-[var(--color-muted)] mb-1.5">Catat cepat pengeluaran kos</div>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  disabled={saving}
+                  onClick={() =>
+                    submitTransaction({
+                      jenis: "pengeluaran",
+                      category: p.category,
+                      nominal: p.nominal,
+                      keterangan: p.keterangan,
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-[10px] text-xs font-medium bg-[var(--color-paper-2)] border border-[var(--color-rule)] hover:border-teal transition-colors cursor-pointer"
+                >
+                  {p.label} {Math.round(p.nominal / 1000)}rb
+                </button>
+              ))}
             </div>
           </div>
 
@@ -144,20 +292,41 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
               </button>
             </div>
 
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-[var(--c-muted)]">
-                Rp
-              </span>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="Nominal"
-                value={nominalText}
-                onChange={(e) => setNominalText(formatNumberDots(e.target.value))}
-                placeholder="Nominal"
-                className="kos-input pl-9 font-mono tabular-nums"
-                required
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[var(--color-muted)]">
+                  Rp
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Nominal"
+                  value={nominalText}
+                  onChange={(e) => setNominalText(formatNumberDots(e.target.value))}
+                  placeholder="Nominal"
+                  className="kos-input pl-9 dose-register-label"
+                  required
+                />
+              </div>
+
+              {jenis === "pengeluaran" ? (
+                <select
+                  aria-label="Kategori pengeluaran"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="kos-input"
+                >
+                  {EXPENSE_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="h-11 px-3 rounded-[10px] bg-[var(--color-paper-2)] border border-[var(--color-rule)] flex items-center text-xs text-[var(--color-ink-2)]">
+                  Kiriman / Pemasukan
+                </div>
+              )}
             </div>
 
             <div className="flex gap-2">
@@ -174,10 +343,10 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
                 type="submit"
                 disabled={saving}
                 aria-label="Tambah transaksi"
-                className="btn btn-primary btn-icon h-10 w-10 flex-shrink-0"
+                className="btn btn-primary btn-icon h-11 w-11 flex-shrink-0"
               >
                 {saving ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
                 ) : (
                   <Plus className="w-4 h-4" strokeWidth={2} />
                 )}
@@ -186,23 +355,23 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
           </form>
         </div>
 
-        {/* History */}
+        {/* History + Category Breakdown */}
         <div className="lg:col-span-7 kos-card flex flex-col">
           <div className="kos-card-head">
-            <span className="kos-card-title">Riwayat transaksi</span>
+            <span className="font-display text-base font-bold text-kos-text">Riwayat transaksi</span>
             <button
               type="button"
               onClick={() => {
                 setReportOpen(true);
                 loadReport();
               }}
-              className="btn btn-ghost btn-sm"
+              className="btn btn-secondary btn-sm"
             >
               Laporan bulanan
             </button>
           </div>
 
-          <div className="px-6 pt-4">
+          <div className="px-6 pt-4 space-y-3">
             <div className="seg grid-cols-3">
               {TABS.map((t) => (
                 <button
@@ -216,26 +385,43 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
                 </button>
               ))}
             </div>
+
+            {plan.categoryBreakdown.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                {plan.categoryBreakdown.slice(0, 4).map((b) => (
+                  <span
+                    key={b.category}
+                    className="tag"
+                  >
+                    <span>{b.label}</span>
+                    <span className="dose-register-label text-kos-text font-medium">{formatRupiah(b.total)}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex-1 max-h-72 overflow-y-auto px-6 pb-2">
             {filteredHistory.length === 0 ? (
-              <p className="text-center text-[13px] text-[var(--c-muted)] py-12">
-                Belum ada transaksi
+              <p className="text-center text-sm text-[var(--color-muted)] py-12">
+                Belum ada transaksi di kategori ini
               </p>
             ) : (
-              <ul className="divide-y divide-[var(--c-border)]">
+              <ul className="divide-y divide-[var(--color-rule)]">
                 {filteredHistory.map((trx) => {
                   const isIncome = trx.jenis === "pemasukan";
+                  const catLabel = CATEGORY_LABELS[trx.category] ?? trx.category;
                   return (
                     <li key={trx.id} className="group h-14 flex items-center gap-3">
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm truncate">{trx.keterangan}</div>
-                        <div className="kos-meta font-mono tabular-nums">{trx.tanggal}</div>
+                        <div className="text-sm font-medium text-kos-text truncate">{trx.keterangan}</div>
+                        <div className="text-xs text-[var(--color-muted)]">
+                          <span className="dose-register-label">{trx.tanggal}</span>, {catLabel}
+                        </div>
                       </div>
                       <span
-                        className={`font-mono text-sm tabular-nums ${
-                          isIncome ? "text-teal" : "text-[var(--c-text)]"
+                        className={`dose-register-label text-sm font-medium ${
+                          isIncome ? "text-teal" : "text-kos-text"
                         }`}
                       >
                         {isIncome ? "+" : "−"}
@@ -245,9 +431,9 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
                         type="button"
                         onClick={() => handleDelete(trx.id)}
                         aria-label={`Hapus transaksi ${trx.keterangan}`}
-                        className="btn btn-ghost btn-icon w-8 h-8 opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="btn btn-ghost btn-icon w-9 h-9 opacity-65 group-hover:opacity-100 focus-visible:opacity-100"
                       >
-                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                       </button>
                     </li>
                   );
@@ -259,15 +445,14 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
       </div>
 
       <div className={`grid gap-6 ${chartAside ? "lg:grid-cols-12" : ""}`}>
-        {/* Main chart: 7-day spending */}
-        <div className={`kos-card p-6 ${chartAside ? "lg:col-span-8" : ""}`}>
+        <div className={`kos-card p-6 ${chartAside ? "lg:col-span-7" : ""}`}>
           <div className="flex items-start justify-between gap-4 mb-6">
             <div>
-              <div className="text-[15px] font-medium">Pengeluaran 7 hari</div>
+              <div className="text-[15px] font-semibold">Pengeluaran 7 hari</div>
               <div className="kos-meta">Per hari, termasuk makan yang dicatat</div>
             </div>
             <div className="text-right">
-              <div className="font-mono text-xl font-medium tabular-nums">
+              <div className="font-display text-xl font-bold tabular-nums">
                 {formatRupiah(weekTotal)}
               </div>
               <div className="kos-meta">total 7 hari</div>
@@ -278,20 +463,20 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
               <AreaChart data={finances.chartSeries} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="expenseFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={colors.accent} stopOpacity={0.18} />
+                    <stop offset="0%" stopColor={colors.accent} stopOpacity={0.22} />
                     <stop offset="100%" stopColor={colors.accent} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: colors.tick, fontSize: 11, fontFamily: "var(--font-mono)" }}
+                  tick={{ fill: colors.tick, fontSize: 12, fontFamily: "var(--font-outlier)" }}
                   axisLine={false}
                   tickLine={false}
                   tickMargin={8}
                 />
                 <YAxis
-                  tick={{ fill: colors.tick, fontSize: 11, fontFamily: "var(--font-mono)" }}
+                  tick={{ fill: colors.tick, fontSize: 12, fontFamily: "var(--font-outlier)" }}
                   axisLine={false}
                   tickLine={false}
                   width={56}
@@ -316,15 +501,15 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
                   type="monotone"
                   dataKey="amount"
                   stroke={chartEmpty ? colors.grid : colors.accent}
-                  strokeWidth={2}
+                  strokeWidth={2.2}
                   fill={chartEmpty ? "transparent" : "url(#expenseFill)"}
-                  activeDot={{ r: 4, fill: colors.accent, strokeWidth: 0 }}
+                  activeDot={{ r: 4.5, fill: colors.accent, strokeWidth: 0 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
             {chartEmpty && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <p className="text-[13px] text-[var(--c-muted)] bg-[var(--c-surface)] px-3">
+                <p className="text-[13px] text-[var(--c-muted)] bg-[var(--c-surface)] px-3 py-1 rounded-lg border border-[var(--c-border)]">
                   Belum ada pengeluaran dalam 7 hari terakhir
                 </p>
               </div>
@@ -332,7 +517,7 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
           </div>
         </div>
 
-        {chartAside && <div className="lg:col-span-4">{chartAside}</div>}
+        {chartAside && <div className="lg:col-span-5">{chartAside}</div>}
       </div>
 
       <Modal open={reportOpen} onClose={() => setReportOpen(false)} title="Laporan keuangan bulanan">
@@ -368,7 +553,7 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
             <div className="kos-meta mb-2">
               Total pengeluaran {repLabel || `${INDONESIAN_MONTHS[repMonth]} ${repYear}`}
             </div>
-            <div className="font-mono text-[28px] leading-none font-medium tabular-nums">
+            <div className="font-display text-[30px] leading-none font-bold tabular-nums">
               {formatRupiah(repTotalKeluar ?? finances.totalOut)}
             </div>
           </div>
@@ -381,7 +566,7 @@ export function WalletCard({ finances, onUpdated, chartAside }: WalletCardProps)
               href={`/api/export/finance?month=${repMonth}&year=${repYear}`}
               className="btn btn-secondary"
             >
-              <Download className="w-4 h-4" strokeWidth={1.5} />
+              <Download className="w-4 h-4" strokeWidth={1.6} />
               Unduh .csv
             </a>
           </div>

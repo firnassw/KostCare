@@ -62,10 +62,38 @@ const EMBEDDED_SCHEMA_SQL = `
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     food_log_id INTEGER REFERENCES food_logs(id) ON DELETE CASCADE,
     jenis TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'lainnya',
     nominal DOUBLE PRECISION NOT NULL,
     keterangan TEXT NOT NULL,
     tanggal DATE NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  ALTER TABLE transactions ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'lainnya';
+
+  CREATE TABLE IF NOT EXISTS kos_bills (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    amount DOUBLE PRECISION NOT NULL,
+    due_day INTEGER NOT NULL DEFAULT 1,
+    is_recurring BOOLEAN NOT NULL DEFAULT TRUE,
+    paid_month TEXT,
+    transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+
+  CREATE TABLE IF NOT EXISTS care_requests (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    note TEXT,
+    amount DOUBLE PRECISION,
+    status TEXT NOT NULL DEFAULT 'open',
+    parent_note TEXT,
+    transaction_id INTEGER REFERENCES transactions(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    resolved_at TIMESTAMPTZ
   );
 
   CREATE TABLE IF NOT EXISTS calorie_targets (

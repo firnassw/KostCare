@@ -1,4 +1,4 @@
-const CACHE_NAME = "koscare-v2-shell";
+const CACHE_NAME = "koscare-v3-shell";
 const SHELL_ASSETS = ["/", "/manifest.json", "/logo.svg"];
 
 self.addEventListener("install", (event) => {

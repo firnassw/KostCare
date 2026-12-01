@@ -1,4 +1,5 @@
 import type { GenderType, MoodType } from "@/lib/health";
+import type { FinancialPlanSummary, MealSuggestion } from "@/lib/insights";
 
 export interface StudentBootstrapData {
   user: {
@@ -45,14 +46,32 @@ export interface StudentBootstrapData {
       kategori: string;
       kalori: number;
     }>;
+    recommendations: MealSuggestion[];
+    recentMeals: Array<{
+      foodMasterId: string | null;
+      namaMenu: string;
+      unitCalories: number;
+      lastPrice: number;
+      count: number;
+    }>;
   };
   finances: {
     saldo: number;
     totalIn: number;
     totalOut: number;
+    plan: FinancialPlanSummary;
+    bills: Array<{
+      id: number;
+      title: string;
+      amount: number;
+      dueDay: number;
+      isRecurring: boolean;
+      isPaidThisMonth: boolean;
+    }>;
     history: Array<{
       id: number;
       jenis: string;
+      category: string;
       nominal: number;
       keterangan: string;
       tanggal: string;
@@ -68,6 +87,16 @@ export interface StudentBootstrapData {
     id: number;
     task: string;
     isDone: boolean;
+  }>;
+  careRequests: Array<{
+    id: number;
+    type: string;
+    title: string;
+    note: string | null;
+    amount: number | null;
+    status: string;
+    parentNote: string | null;
+    createdAt: string;
   }>;
   activeSos: {
     id: number;
