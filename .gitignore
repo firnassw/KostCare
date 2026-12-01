@@ -12,6 +12,7 @@ build/
 .env
 .env*.local
 .koscare-db/
+.vercel
 
 # Misc
 .DS_Store
@@ -20,3 +21,8 @@ next-env.d.ts
 legacy-php/
 .hallmark/
 .claude/
+
+.vercel
+.env*
+
+.env*
